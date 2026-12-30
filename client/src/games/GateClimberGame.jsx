@@ -813,8 +813,8 @@ export function GateClimberGame() {
 
       {/* 3D Canvas Viewport */}
       <div
-        className="game-canvas-wrap"
-        style={{ height: 460, background: lvlCfg.skyTop, position: 'relative' }}
+        className="game-canvas-wrap gate-3d-wrap"
+        style={{ background: lvlCfg.skyTop, position: 'relative' }}
       >
         <CanvasErrorBoundary>
           <Canvas shadows camera={{ position: [0, 2.8, 7.6], fov: 46 }}>
@@ -888,7 +888,7 @@ export function GateClimberGame() {
       </div>
 
       {/* Big Kid-Friendly Touch & Hand Controls */}
-      <div className="touch-controls">
+      <div className="gate-touch-grid">
         <button
           type="button"
           className="touch-btn"
@@ -903,12 +903,12 @@ export function GateClimberGame() {
           style={{ background: 'linear-gradient(180deg, #fbbf24, #d97706)', boxShadow: '0 6px 0 #92400e' }}
           onPointerDown={() => climbStep('left', 0)}
         >
-          🤚 Left Hand
+          🤚 Left
         </button>
         <button
           type="button"
-          className="touch-btn go-pedal"
-          style={{ minWidth: 150, minHeight: 68, fontSize: '1.3rem' }}
+          className="touch-btn go-pedal gate-climb-main"
+          style={{ minWidth: 0, minHeight: 58, fontSize: '1.2rem' }}
           onPointerDown={() => climbStep(lastHand === 'left' ? 'right' : 'left', 0)}
         >
           ⬆️ Climb!
@@ -919,7 +919,7 @@ export function GateClimberGame() {
           style={{ background: 'linear-gradient(180deg, #fbbf24, #d97706)', boxShadow: '0 6px 0 #92400e' }}
           onPointerDown={() => climbStep('right', 0)}
         >
-          Right Hand ✋
+          Right ✋
         </button>
         <button
           type="button"

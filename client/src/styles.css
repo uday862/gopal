@@ -1527,3 +1527,226 @@ button:disabled {
   box-shadow: 0 4px 12px rgba(249, 115, 22, 0.35);
   animation: speechBounce 0.28s ease;
 }
+
+/* ============================================================
+   MOBILE-FIRST & TOUCH ENHANCEMENTS
+   Safe-area insets, dynamic viewport height, thumb-friendly pads
+   ============================================================ */
+html,
+body {
+  min-height: 100dvh;
+  overscroll-behavior: none;
+  -webkit-touch-callout: none;
+}
+
+button,
+a,
+.game-card,
+.touch-btn,
+.puzzle-tile,
+.memory-card {
+  touch-action: manipulation;
+}
+
+.app-container {
+  padding-top: max(14px, env(safe-area-inset-top));
+  padding-right: max(16px, env(safe-area-inset-right));
+  padding-bottom: max(40px, env(safe-area-inset-bottom));
+  padding-left: max(16px, env(safe-area-inset-left));
+}
+
+.result-modal {
+  max-height: 90dvh;
+  overflow-y: auto;
+}
+
+@media (max-width: 720px) {
+  .top-bar {
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .top-bar-brand {
+    padding: 6px 14px 6px 8px;
+    font-size: 1rem;
+  }
+  .brand-avatar {
+    width: 36px;
+    height: 36px;
+  }
+  .top-bar-actions {
+    gap: 6px;
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .star-pill {
+    padding: 7px 12px;
+    font-size: 0.92rem;
+  }
+  .btn-sm {
+    padding: 8px 12px;
+    font-size: 0.86rem;
+    min-height: 40px;
+  }
+  .hero-banner {
+    padding: 18px 14px;
+    gap: 16px;
+    border-radius: 26px;
+    margin-bottom: 20px;
+  }
+  .hero-photo-frame {
+    width: 122px;
+    height: 122px;
+  }
+  .hero-crown {
+    font-size: 1.8rem;
+    top: -18px;
+  }
+  .hero-title {
+    font-size: 1.85rem;
+  }
+  .hero-subtitle {
+    font-size: 0.98rem;
+    margin-bottom: 12px;
+  }
+  .mini-stat {
+    font-size: 0.84rem;
+    padding: 6px 11px;
+  }
+  .section-heading h2 {
+    font-size: 1.25rem;
+  }
+  .game-header {
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .game-title-emoji {
+    width: 42px;
+    height: 42px;
+    font-size: 1.45rem;
+  }
+  .game-title-wrap h1 {
+    font-size: 1.22rem;
+  }
+  .game-controls-bar {
+    width: 100%;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .level-tabs {
+    padding: 3px;
+  }
+  .level-tab {
+    padding: 7px 10px;
+    font-size: 0.82rem;
+  }
+  .instruction-bar {
+    padding: 8px 12px;
+    font-size: 0.9rem;
+    border-radius: 16px;
+  }
+  .hud-row {
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .hud-pill {
+    padding: 5px 11px;
+    font-size: 0.85rem;
+  }
+  .touch-controls {
+    gap: 8px;
+  }
+  .touch-btn {
+    min-width: 72px;
+    min-height: 54px;
+    padding: 10px 14px;
+    font-size: 1rem;
+    border-radius: 16px;
+  }
+  .answer-btn {
+    min-width: 88px;
+    padding: 14px 12px;
+    font-size: 1.4rem;
+  }
+  .dpad-grid {
+    grid-template-columns: repeat(3, 68px);
+    grid-template-rows: repeat(2, 56px);
+  }
+  .memory-grid {
+    gap: 8px;
+  }
+  .memory-costume-label {
+    font-size: 0.62rem;
+    padding: 1px 6px;
+  }
+  .result-modal {
+    padding: 22px 16px;
+    border-radius: 26px;
+  }
+  .result-modal h2 {
+    font-size: 1.6rem;
+  }
+  .btn-lg {
+    padding: 12px 22px;
+    font-size: 1.05rem;
+  }
+  .panel-card {
+    padding: 16px 14px;
+    border-radius: 22px;
+  }
+}
+
+@media (max-width: 400px) {
+  .games-grid {
+    gap: 10px;
+  }
+  .game-card {
+    border-radius: 22px;
+    min-height: 185px;
+    padding: 14px 8px 12px;
+  }
+  .game-card-face {
+    width: 36px;
+    height: 36px;
+    top: 8px;
+    right: 8px;
+  }
+  .game-card-num {
+    width: 28px;
+    height: 28px;
+    font-size: 0.8rem;
+    top: 8px;
+    left: 8px;
+  }
+  .game-card-title {
+    font-size: 1.08rem;
+  }
+  .game-card-tagline {
+    font-size: 0.78rem;
+  }
+}
+
+/* Gate Climber 3D responsive viewport & touch bar */
+.gate-3d-wrap {
+  height: clamp(290px, 52dvh, 460px);
+}
+
+.gate-touch-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  width: 100%;
+  max-width: 720px;
+}
+
+@media (max-width: 640px) {
+  .gate-3d-wrap {
+    height: clamp(270px, 46dvh, 380px);
+  }
+  .gate-touch-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .gate-touch-grid .gate-climb-main {
+    grid-column: span 3;
+    order: -1;
+  }
+}

@@ -198,6 +198,7 @@ export function HillRaceGame() {
   const soundRef = useRef(soundOn);
   const phaseRef = useRef('playing');
   const pedalRectsRef = useRef({ brake: null, gas: null, icons: {} });
+  const activePointersRef = useRef(new Map()); // pointerId -> 'gas' | 'brake'
 
   soundRef.current = soundOn;
   phaseRef.current = phase;
@@ -756,59 +757,79 @@ export function HillRaceGame() {
       ctx.restore();
 
       // ================================================================
-      // 7. EXACT OVERLAY INTERFACE (matching uploaded screenshot!)
+      // 7. RESPONSIVE OVERLAY INTERFACE (Desktop + Mobile Portrait/Landscape)
       // ================================================================
+      const isNarrow = W < 620;
+      const isShort = H < 460;
       const meters = Math.max(0, Math.round((st.x - 340) / 10));
       const cycleMeters = meters % 100;
       const nextGateMeters = st.lastMilestone + 100;
 
+      const s = isNarrow ? 0.72 : isShort ? 0.78 : 1;
+      const leftX = isNarrow ? 12 : 16;
+      const barX = leftX + Math.round(54 * s);
+      const barW = Math.round((isNarrow ? 118 : 152) * (isNarrow ? 0.96 : s));
+      const rowTop = isNarrow ? 14 : 24;
+      const rowGap = Math.round(46 * s);
+
       // Top-left Column:
       // Biryani + green distance bar
-      ctx.font = '38px sans-serif';
+      ctx.font = `${Math.round(36 * s)}px sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('🍲', 34, 42);
-      drawRoundedRect(ctx, 72, 24, 152, 34, 4);
+      ctx.fillText('🍲', leftX + 20 * s, rowTop + 17 * s);
+      drawRoundedRect(ctx, barX, rowTop, barW, 34 * s, 4);
       ctx.fillStyle = '#cbd5e1';
       ctx.fill();
-      drawRoundedRect(ctx, 74, 26, Math.max(4, 148 * (cycleMeters / 100)), 30, 3);
+      drawRoundedRect(ctx, barX + 2, rowTop + 2, Math.max(4, (barW - 4) * (cycleMeters / 100)), 34 * s - 4, 3);
       ctx.fillStyle = '#53ff28';
       ctx.fill();
       ctx.strokeStyle = '#1e293b';
       ctx.lineWidth = 2.5;
-      drawRoundedRect(ctx, 72, 24, 152, 34, 4);
+      drawRoundedRect(ctx, barX, rowTop, barW, 34 * s, 4);
       ctx.stroke();
-      drawOutlinedText(ctx, `${meters}m`, 148, 41, 24, 'center', '#ffffff', '#111827', 4.5);
+      drawOutlinedText(ctx, `${meters}m`, barX + barW / 2, rowTop + 17 * s, Math.round(23 * s), 'center', '#ffffff', '#111827', 4.5);
 
       // Piggy count
-      ctx.font = '34px sans-serif';
-      ctx.fillText('🐖', 36, 94);
-      drawOutlinedText(ctx, String(st.pigs), 84, 95, 34, 'left', '#ffffff', '#111827', 6);
+      ctx.font = `${Math.round(32 * s)}px sans-serif`;
+      ctx.fillText('🐖', leftX + 20 * s, rowTop + rowGap + 14 * s);
+      drawOutlinedText(ctx, String(st.pigs), barX + 6, rowTop + rowGap + 15 * s, Math.round(32 * s), 'left', '#ffffff', '#111827', 5.5);
 
       // Flag count
-      ctx.font = '34px sans-serif';
-      ctx.fillText('🚩', 36, 144);
-      drawOutlinedText(ctx, String(st.flags), 84, 145, 34, 'left', '#ffffff', '#111827', 6);
+      ctx.font = `${Math.round(32 * s)}px sans-serif`;
+      ctx.fillText('🚩', leftX + 20 * s, rowTop + rowGap * 2 + 12 * s);
+      drawOutlinedText(ctx, String(st.flags), barX + 6, rowTop + rowGap * 2 + 13 * s, Math.round(32 * s), 'left', '#ffffff', '#111827', 5.5);
 
       // Heart + red energy bar
-      ctx.font = '32px sans-serif';
-      ctx.fillText('❤️', 36, 192);
-      drawRoundedRect(ctx, 72, 178, 152, 26, 4);
+      const hpY = rowTop + rowGap * 3;
+      ctx.font = `${Math.round(30 * s)}px sans-serif`;
+      ctx.fillText('❤️', leftX + 20 * s, hpY + 13 * s);
+      drawRoundedRect(ctx, barX, hpY, barW, 26 * s, 4);
       ctx.fillStyle = '#cbd5e1';
       ctx.fill();
-      drawRoundedRect(ctx, 74, 180, Math.max(4, 148 * (st.hp / 100)), 22, 3);
+      drawRoundedRect(ctx, barX + 2, hpY + 2, Math.max(4, (barW - 4) * (st.hp / 100)), 26 * s - 4, 3);
       ctx.fillStyle = st.hp > 30 ? '#ef4444' : '#b91c1c';
       ctx.fill();
       ctx.strokeStyle = '#1e293b';
       ctx.lineWidth = 2;
-      drawRoundedRect(ctx, 72, 178, 152, 26, 4);
+      drawRoundedRect(ctx, barX, hpY, barW, 26 * s, 4);
       ctx.stroke();
-      drawOutlinedText(ctx, `${Math.round(st.hp)}%`, 148, 191, 18, 'center', '#ffffff', '#111827', 4);
+      drawOutlinedText(ctx, `${Math.round(st.hp)}%`, barX + barW / 2, hpY + 13 * s, Math.round(17 * s), 'center', '#ffffff', '#111827', 4);
 
-      // Top-center timeline bar + crown + yellow GATE badge
-      const lineStart = Math.max(255, W * 0.27);
-      const lineEnd = Math.min(W - 235, W * 0.72);
-      if (lineEnd > lineStart + 100) {
+      // Top-center timeline bar + crown + yellow GATE badge (hides gracefully only if ultra narrow)
+      const iconSize = isNarrow ? 34 : 44;
+      const iconGap = isNarrow ? 6 : 8;
+      const pauseW = isNarrow ? 36 : 46;
+      const pauseH = isNarrow ? 36 : 48;
+      const pauseRect = { x: W - pauseW - 12, y: 14, w: pauseW, h: pauseH };
+      const sndRect = { x: pauseRect.x - iconSize - iconGap, y: 14, w: iconSize, h: iconSize };
+      const musRect = { x: sndRect.x - iconSize - iconGap, y: 14, w: iconSize, h: iconSize };
+      const homeRect = { x: musRect.x - iconSize - iconGap, y: 14, w: iconSize, h: iconSize };
+      pedalRectsRef.current.icons = { pause: pauseRect, sound: sndRect, music: musRect, home: homeRect };
+
+      const lineStart = Math.max(barX + barW + 24, W * 0.27);
+      const lineEnd = Math.min(homeRect.x - 138, W * 0.72);
+      if (!isNarrow && lineEnd > lineStart + 100) {
         ctx.strokeStyle = '#475569';
         ctx.lineWidth = 4;
         ctx.lineCap = 'round';
@@ -830,56 +851,70 @@ export function HillRaceGame() {
         ctx.lineTo(lineEnd + 6, 62);
         ctx.closePath();
         ctx.fill();
-        drawRoundedRect(ctx, lineEnd + 28, 40, 108, 28, 6);
+        drawRoundedRect(ctx, lineEnd + 28, 40, 104, 28, 6);
         ctx.fillStyle = '#fde047';
         ctx.fill();
         ctx.lineWidth = 2;
         ctx.strokeStyle = '#78350f';
         ctx.stroke();
         ctx.fillStyle = '#0f172a';
-        ctx.font = '900 13px sans-serif';
+        ctx.font = '900 12px sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(`${nextGateMeters}m GATE`, lineEnd + 82, 54);
+        ctx.fillText(`${nextGateMeters}m GATE`, lineEnd + 80, 54);
+      } else if (isNarrow) {
+        // Compact centered mobile milestone badge below icons
+        drawRoundedRect(ctx, W - 118, 62, 106, 26, 8);
+        ctx.fillStyle = '#fde047';
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#78350f';
+        ctx.stroke();
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '900 12px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`🏁 ${nextGateMeters}m`, W - 65, 76);
       }
 
       // Top-right HUD icons (Home, Music, Sound, Pause)
-      const iconY = 42;
-      const pauseRect = { x: W - 64, y: 18, w: 46, h: 48 };
-      const sndRect = { x: W - 120, y: 20, w: 44, h: 44 };
-      const musRect = { x: W - 172, y: 20, w: 44, h: 44 };
-      const homeRect = { x: W - 224, y: 20, w: 44, h: 44 };
-      pedalRectsRef.current.icons = { pause: pauseRect, sound: sndRect, music: musRect, home: homeRect };
-
-      ctx.font = '30px sans-serif';
+      const iconCy = 14 + iconSize / 2;
+      ctx.font = `${isNarrow ? 24 : 30}px sans-serif`;
       ctx.textAlign = 'center';
-      ctx.fillText('🏠', homeRect.x + 22, iconY);
-      ctx.fillText(musicOn ? '🎵' : '🎶', musRect.x + 22, iconY);
-      ctx.fillText(soundOn ? '🔊' : '🔇', sndRect.x + 22, iconY);
+      ctx.fillText('🏠', homeRect.x + iconSize / 2, iconCy);
+      ctx.fillText(musicOn ? '🎵' : '🎶', musRect.x + iconSize / 2, iconCy);
+      ctx.fillText(soundOn ? '🔊' : '🔇', sndRect.x + iconSize / 2, iconCy);
 
-      drawRoundedRect(ctx, pauseRect.x, pauseRect.y, 18, 48, 4);
+      const barP = isNarrow ? 14 : 18;
+      drawRoundedRect(ctx, pauseRect.x, pauseRect.y, barP, pauseH, 4);
       ctx.fillStyle = '#ffffff';
       ctx.fill();
       ctx.strokeStyle = '#334155';
       ctx.lineWidth = 2.5;
       ctx.stroke();
-      drawRoundedRect(ctx, pauseRect.x + 26, pauseRect.y, 18, 48, 4);
+      drawRoundedRect(ctx, pauseRect.x + pauseW - barP, pauseRect.y, barP, pauseH, 4);
       ctx.fillStyle = '#ffffff';
       ctx.fill();
       ctx.stroke();
 
       // 8. Twin RPM & BOOST rings + silver 6-hole pedals overlaid on the brown dirt
-      const gaugeR = Math.min(68, Math.max(48, W * 0.068));
-      drawRingGauge(ctx, W * 0.42, H - gaugeR * 0.72, gaugeR, st.rpm, 'RPM');
-      drawRingGauge(ctx, W * 0.58, H - gaugeR * 0.72, gaugeR, st.boost / 100, 'BOOST');
+      const bw = Math.min(118, Math.max(74, W * (isNarrow ? 0.19 : 0.11)));
+      const bh = Math.round(bw * (isShort ? 0.96 : 1.1));
+      const gw = Math.min(138, Math.max(84, W * (isNarrow ? 0.22 : 0.13)));
+      const gh = Math.round(gw * (isShort ? 1.0 : 1.15));
+      const padBottom = isShort ? 12 : 20;
+      const sidePad = isNarrow ? 12 : Math.max(22, W * 0.04);
 
-      const bw = Math.min(118, Math.max(82, W * 0.11));
-      const bh = Math.round(bw * 1.12);
-      const gw = Math.min(138, Math.max(94, W * 0.13));
-      const gh = Math.round(gw * 1.18);
-      const brakeRect = { x: Math.max(22, W * 0.04), y: H - bh - 18, w: bw, h: bh };
-      const gasRect = { x: W - gw - Math.max(22, W * 0.04), y: H - gh - 18, w: gw, h: gh };
+      const brakeRect = { x: sidePad, y: H - bh - padBottom, w: bw, h: bh };
+      const gasRect = { x: W - gw - sidePad, y: H - gh - padBottom, w: gw, h: gh };
       pedalRectsRef.current.brake = brakeRect;
       pedalRectsRef.current.gas = gasRect;
+
+      const gaugeR = isNarrow
+        ? Math.min(44, Math.max(32, W * 0.1))
+        : Math.min(68, Math.max(46, W * 0.068));
+      const gaugeY = H - gaugeR * 0.72 - (isNarrow ? 6 : 0);
+      const gSpread = isNarrow ? gaugeR * 1.18 : W * 0.082;
+      drawRingGauge(ctx, W * 0.5 - gSpread, gaugeY, gaugeR, st.rpm, 'RPM');
+      drawRingGauge(ctx, W * 0.5 + gSpread, gaugeY, gaugeR, st.boost / 100, 'BOOST');
 
       drawSixHolePedal(ctx, brakeRect.x, brakeRect.y, brakeRect.w, brakeRect.h, 'BRAKE', brakeRef.current);
       drawSixHolePedal(ctx, gasRect.x, gasRect.y, gasRect.w, gasRect.h, 'GAS', gasRef.current);
@@ -893,6 +928,12 @@ export function HillRaceGame() {
       window.cancelAnimationFrame(rafId);
     };
   }, [level, musicOn, photoImage, photoImages, soundOn, triggerBurst, triggerGameOver]);
+
+  const syncPedalsFromPointers = () => {
+    const vals = Array.from(activePointersRef.current.values());
+    brakeRef.current = vals.includes('brake');
+    gasRef.current = vals.includes('gas');
+  };
 
   const handlePointerDown = (e) => {
     const x = e.clientX;
@@ -923,34 +964,40 @@ export function HillRaceGame() {
     }
 
     if (hit(brake)) {
-      brakeRef.current = true;
+      activePointersRef.current.set(e.pointerId, 'brake');
+      syncPedalsFromPointers();
       return;
     }
     if (hit(gas)) {
-      gasRef.current = true;
+      activePointersRef.current.set(e.pointerId, 'gas');
+      syncPedalsFromPointers();
       return;
     }
 
     if (y > 85) {
-      if (x < window.innerWidth * 0.42) brakeRef.current = true;
-      else gasRef.current = true;
+      activePointersRef.current.set(e.pointerId, x < window.innerWidth * 0.42 ? 'brake' : 'gas');
+      syncPedalsFromPointers();
     }
   };
 
-  const handlePointerUp = () => {
-    gasRef.current = false;
-    brakeRef.current = false;
+  const handlePointerUp = (e) => {
+    if (e && e.pointerId !== undefined) {
+      activePointersRef.current.delete(e.pointerId);
+    } else {
+      activePointersRef.current.clear();
+    }
+    syncPedalsFromPointers();
   };
 
   return (
-    <div style={{ position: 'fixed', inset: 0, overflow: 'hidden', background: '#8ad7ff', touchAction: 'none', userSelect: 'none' }}>
+    <div style={{ position: 'fixed', inset: 0, width: '100vw', height: '100dvh', overflow: 'hidden', background: '#8ad7ff', touchAction: 'none', userSelect: 'none' }}>
       <canvas
         ref={canvasRef}
         onPointerDown={handlePointerDown}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
         onPointerLeave={handlePointerUp}
-        style={{ display: 'block', width: '100vw', height: '100vh', cursor: 'pointer' }}
+        style={{ display: 'block', width: '100vw', height: '100dvh', cursor: 'pointer', touchAction: 'none' }}
       />
 
       <FunnyBurst bursts={bursts} />
