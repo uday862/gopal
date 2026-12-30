@@ -1,0 +1,2 @@
+# Keep private hero photo here as hero.png, hero.jpg, or hero.webp.
+# This folder is NEVER exposed statically; it is served only through GET /api/hero-photo after login.
